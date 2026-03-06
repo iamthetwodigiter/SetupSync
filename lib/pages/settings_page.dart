@@ -110,6 +110,12 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             GlassListTile(
+              onTap: () async {
+                ref.read(debugModeProvider.notifier).state = !ref.read(
+                  debugModeProvider,
+                );
+                await SettingsService.setDebugMode(ref.read(debugModeProvider));
+              },
               title: const Text(
                 'VERBOSE DEBUGGING',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
@@ -154,6 +160,7 @@ class SettingsPage extends ConsumerWidget {
             const SizedBox(height: 16),
             GlassListTile(
               padding: EdgeInsets.only(left: 10),
+              onTap: _launchUrl,
               title: Text(
                 'Explore More',
                 style: TextStyle(
@@ -162,11 +169,7 @@ class SettingsPage extends ConsumerWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              trailing: IconButton(
-                onPressed: _launchUrl,
-                padding: EdgeInsets.zero,
-                icon: Icon(Icons.arrow_forward, color: AppTheme.cyanNeon),
-              ),
+              trailing: Icon(Icons.arrow_forward, color: AppTheme.cyanNeon),
             ),
           ],
         ),

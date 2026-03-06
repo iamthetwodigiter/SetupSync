@@ -146,7 +146,29 @@ class _DataSelectionPageState extends State<DataSelectionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppBar(
+        title: Text(_title),
+        actions: [
+          if (_items.isNotEmpty)
+            IconButton(
+              icon: Icon(
+                _items.every((i) => i.selected)
+                    ? Icons.check_box_rounded
+                    : Icons.check_box_outline_blank_rounded,
+              ),
+              onPressed: () {
+                setState(() {
+                  final allSelected = _items.every((i) => i.selected);
+                  for (var item in _items) {
+                    item.selected = !allSelected;
+                  }
+                });
+              },
+              tooltip: 'Select/Deselect All',
+            ),
+        ],
+      ),
+
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: AppTheme.cyanNeon))
           : _items.isEmpty
@@ -187,7 +209,7 @@ class _DataSelectionPageState extends State<DataSelectionPage> {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 12.0),
                             child: GlassCard(
-                              padding: const EdgeInsets.fromLTRB(8, 4, 16, 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 12).copyWith(right: 0),
                               child: CheckboxListTile(
                                 value: item.selected,
                                 onChanged: (v) => setState(() => item.selected = v!),

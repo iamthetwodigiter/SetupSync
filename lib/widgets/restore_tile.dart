@@ -29,7 +29,7 @@ class RestoreTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: GlassCard(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8).copyWith(right: 0),
         child: Row(
           children: [
             Icon(icon, color: color, size: 24),
