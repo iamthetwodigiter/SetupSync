@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants.dart';
 
 class RootService {
@@ -23,5 +24,28 @@ class RootService {
   static Future<bool> enableApp(String packageName) async {
     final result = await execute('pm enable $packageName', useRoot: true);
     return !result.contains('Error');
+  }
+}
+
+final rootStatusProvider = StateNotifierProvider<RootStatusNotifier, bool>((ref) {
+  return RootStatusNotifier();
+});
+
+class RootStatusNotifier extends StateNotifier<bool> {
+  RootStatusNotifier() : super(false) {
+    checkStatus();
+  }
+
+  Future<void> checkStatus() async {
+    try {
+      final rooted = await RootService.isRooted();
+      state = rooted;
+    } catch (_) {
+      state = false;
+    }
+  }
+
+  void updateStatus(bool status) {
+    state = status;
   }
 }

@@ -37,25 +37,18 @@ class _ApplicationSelectionPageState
   @override
   void initState() {
     super.initState();
-    _checkRootAndFetch();
-  }
-
-  Future<void> _checkRootAndFetch() async {
-    final rooted = await RootService.isRooted();
-    if (mounted) {
-      setState(() => _isRooted = rooted);
-    }
     _fetchApps();
   }
 
   Future<void> _fetchApps() async {
+    _isRooted = ref.read(rootStatusProvider);
     setState(() => _loading = true);
     try {
       final apps = await InstalledApps.getInstalledApps(
         excludeSystemApps: !_showSystemApps,
         withIcon: true,
       ).timeout(const Duration(seconds: 15));
-      
+
       if (mounted) {
         setState(() {
           _apps = apps;
@@ -125,11 +118,15 @@ class _ApplicationSelectionPageState
           'Handing over package list to native extraction engine...',
           level: 'INFO',
         );
-        
-        final List<Map<String, dynamic>> configurations = _selectedPackages.map((pkg) => {
-          'package': pkg,
-          'includeData': dataSettings[pkg] ?? false,
-        }).toList();
+
+        final List<Map<String, dynamic>> configurations = _selectedPackages
+            .map(
+              (pkg) => {
+                'package': pkg,
+                'includeData': dataSettings[pkg] ?? false,
+              },
+            )
+            .toList();
 
         final rawResult = await NativeBridge.backupApps(configurations);
         final List<dynamic> backedUpApps = jsonDecode(rawResult);
@@ -159,8 +156,7 @@ class _ApplicationSelectionPageState
           final String appName = appData['name'];
           final String version = appData['version'];
           final String fileName = appData['fileName'];
-          final String filePath =
-              '${AppConstants.appBackupPath}/$fileName';
+          final String filePath = '${AppConstants.appBackupPath}/$fileName';
 
           logNotifier.add(
             'Registering archive: $appName v$version ($pkg)',
@@ -224,7 +220,9 @@ class _ApplicationSelectionPageState
   }
 
   void _showBackupOptionsDialog() {
-    final selectedApps = _apps.where((app) => _selectedPackages.contains(app.packageName)).toList();
+    final selectedApps = _apps
+        .where((app) => _selectedPackages.contains(app.packageName))
+        .toList();
     final Map<String, bool> dataSettings = {
       for (var pkg in _selectedPackages) pkg: false,
     };
@@ -254,18 +252,28 @@ class _ApplicationSelectionPageState
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: GlassCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           borderRadius: BorderRadius.circular(15),
                           child: Row(
                             children: [
-                              app.icon != null 
-                                ? Image.memory(app.icon!, width: 24, height: 24)
-                                : const Icon(Icons.android, size: 24),
+                              app.icon != null
+                                  ? Image.memory(
+                                      app.icon!,
+                                      width: 24,
+                                      height: 24,
+                                    )
+                                  : const Icon(Icons.android, size: 24),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   app.name,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -279,7 +287,11 @@ class _ApplicationSelectionPageState
                                   activeColor: AppTheme.magentaNeon,
                                 )
                               else
-                                const Icon(Icons.lock_outline, size: 16, color: Colors.white24),
+                                const Icon(
+                                  Icons.lock_outline,
+                                  size: 16,
+                                  color: Colors.white24,
+                                ),
                             ],
                           ),
                         ),
@@ -304,7 +316,10 @@ class _ApplicationSelectionPageState
           },
           child: const Text(
             'START BACKUP',
-            style: TextStyle(color: AppTheme.cyanNeon, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: AppTheme.cyanNeon,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
@@ -313,6 +328,7 @@ class _ApplicationSelectionPageState
 
   @override
   Widget build(BuildContext context) {
+    _isRooted = ref.watch(rootStatusProvider);
     final filteredApps = _apps.where((app) {
       final name = app.name.toLowerCase();
       final pkg = app.packageName.toLowerCase();
@@ -346,8 +362,8 @@ class _ApplicationSelectionPageState
             },
             icon: Icon(
               _selectedPackages.length == _apps.length && _apps.isNotEmpty
-                  ? Icons.deselect
-                  : Icons.select_all,
+                  ? Icons.check_box_rounded
+                  : Icons.check_box_outline_blank_rounded,
             ),
             tooltip: 'Select/Deselect All',
           ),
@@ -458,7 +474,9 @@ class _ApplicationSelectionPageState
         padding: const EdgeInsets.all(20),
         child: NeonButton(
           label: 'BACKUP ${_selectedPackages.length} SELECTED',
-          onPressed: _selectedPackages.isEmpty ? () {} : _showBackupOptionsDialog,
+          onPressed: _selectedPackages.isEmpty
+              ? () {}
+              : _showBackupOptionsDialog,
           color: AppTheme.cyanNeon,
           icon: Icons.backup,
         ),

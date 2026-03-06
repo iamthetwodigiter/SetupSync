@@ -231,12 +231,6 @@ class _HomePageState extends ConsumerState<HomePage> {
         title: const Text(AppConstants.appName),
         actions: [
           IconButton(
-            onPressed: () {
-              setState(() {});
-            },
-            icon: Icon(Icons.refresh_rounded),
-          ),
-          IconButton(
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SettingsPage()),

@@ -21,14 +21,15 @@ import 'whatsapp_migration_page.dart';
 import '../services/root_service.dart';
 import '../widgets/neon_button.dart';
 
-class RestoreSelectionPage extends StatefulWidget {
+class RestoreSelectionPage extends ConsumerStatefulWidget {
   const RestoreSelectionPage({super.key});
 
   @override
-  State<RestoreSelectionPage> createState() => _RestoreSelectionPageState();
+  ConsumerState<RestoreSelectionPage> createState() =>
+      _RestoreSelectionPageState();
 }
 
-class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
+class _RestoreSelectionPageState extends ConsumerState<RestoreSelectionPage> {
   List<BackupRecord> _backups = [];
   bool _loading = true;
   String? _selectedCategory;
@@ -38,18 +39,6 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
   @override
   void initState() {
     super.initState();
-    _checkRootAndFetch();
-  }
-
-  Future<void> _checkRootAndFetch() async {
-    try {
-      final rooted = await RootService.isRooted().timeout(const Duration(seconds: 3));
-      if (mounted) {
-        setState(() => _isRooted = rooted);
-      }
-    } catch (e) {
-      debugPrint('Root check error: $e');
-    }
     _fetchBackups();
   }
 
@@ -95,12 +84,11 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
             final encrypted = await File(path).readAsString();
             EncryptionService.decryptString(encrypted, key);
           } catch (_) {
-            if (mounted)
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Decryption failed. Incorrect key.'),
-                ),
-              );
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Decryption failed. Incorrect key.'),
+              ),
+            );
             return;
           }
         }
@@ -111,8 +99,7 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
           await NativeBridge.restoreApp(p);
         } else {
           try {
-            final key =
-                SettingsService.getEncryptionKey();
+            final key = SettingsService.getEncryptionKey();
             final encrypted = await File(p).readAsString();
             EncryptionService.decryptString(encrypted, key);
           } catch (_) {}
@@ -333,6 +320,7 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    _isRooted = ref.watch(rootStatusProvider);
     final grouped = _groupedBackups;
     final categories = grouped.keys.toList();
 
@@ -364,8 +352,9 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                   if (_selectedAppRecordIds.length == grouped['Apps']!.length) {
                     _selectedAppRecordIds.clear();
                   } else {
-                    _selectedAppRecordIds =
-                        grouped['Apps']!.map((r) => r.id).toSet();
+                    _selectedAppRecordIds = grouped['Apps']!
+                        .map((r) => r.id)
+                        .toSet();
                   }
                 });
               },
@@ -515,8 +504,9 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                             ? record.label!.toUpperCase()
                             : '${record.category} Backup';
 
-                        final bool isSelected =
-                            _selectedAppRecordIds.contains(record.id);
+                        final bool isSelected = _selectedAppRecordIds.contains(
+                          record.id,
+                        );
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12.0),
@@ -529,8 +519,8 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                             color: record.category == 'Apps'
                                 ? AppTheme.magentaNeon
                                 : (record.category == 'SMS'
-                                    ? AppTheme.cyanNeon
-                                    : Colors.orangeAccent),
+                                      ? AppTheme.cyanNeon
+                                      : Colors.orangeAccent),
                             isLocked: record.category != 'Apps',
                             trailing: record.category == 'Apps'
                                 ? Checkbox(
@@ -540,8 +530,9 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                                         if (v!) {
                                           _selectedAppRecordIds.add(record.id);
                                         } else {
-                                          _selectedAppRecordIds
-                                              .remove(record.id);
+                                          _selectedAppRecordIds.remove(
+                                            record.id,
+                                          );
                                         }
                                       });
                                     },
@@ -602,8 +593,9 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
 
                               String? key = SettingsService.getEncryptionKey();
                               String? jsonStr;
-                              final encryptedContent =
-                                  await File(record.filePath).readAsString();
+                              final encryptedContent = await File(
+                                record.filePath,
+                              ).readAsString();
 
                               try {
                                 jsonStr = EncryptionService.decryptString(
@@ -611,8 +603,10 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                                   key,
                                 );
                               } catch (_) {
-                                key = await _requestEncryptionKey(context,
-                                    isRetry: true);
+                                key = await _requestEncryptionKey(
+                                  context,
+                                  isRetry: true,
+                                );
                                 if (key == null) return;
                                 try {
                                   jsonStr = EncryptionService.decryptString(
@@ -623,7 +617,8 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
-                                          'Decryption failed. Incorrect key.'),
+                                        'Decryption failed. Incorrect key.',
+                                      ),
                                     ),
                                   );
                                   return;
@@ -642,10 +637,12 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                                     await NativeBridge.restoreSMS(jsonStr!);
                                   } else if (record.category == 'Calls') {
                                     await NativeBridge.restoreCallLogs(
-                                        jsonStr!);
+                                      jsonStr!,
+                                    );
                                   } else if (record.category == 'Contacts') {
                                     await NativeBridge.restoreContacts(
-                                        jsonStr!);
+                                      jsonStr!,
+                                    );
                                   }
                                 },
                               );
@@ -658,8 +655,8 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                 ],
               ),
             ),
-      bottomNavigationBar: _selectedCategory == 'Apps' &&
-              _selectedAppRecordIds.isNotEmpty
+      bottomNavigationBar:
+          _selectedCategory == 'Apps' && _selectedAppRecordIds.isNotEmpty
           ? Container(
               padding: const EdgeInsets.all(20),
               child: NeonButton(
@@ -705,16 +702,26 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: GlassCard(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                           borderRadius: BorderRadius.circular(15),
                           child: Row(
                             children: [
-                              const Icon(Icons.apps, size: 24, color: AppTheme.magentaNeon),
+                              const Icon(
+                                Icons.apps,
+                                size: 24,
+                                color: AppTheme.magentaNeon,
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   record.label ?? record.id,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -723,12 +730,18 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
                                 GlassSwitch(
                                   value: dataSettings[record.id] ?? false,
                                   onChanged: (v) {
-                                    setDialogState(() => dataSettings[record.id] = v);
+                                    setDialogState(
+                                      () => dataSettings[record.id] = v,
+                                    );
                                   },
                                   activeColor: AppTheme.magentaNeon,
                                 )
                               else
-                                const Icon(Icons.lock_outline, size: 16, color: Colors.white24),
+                                const Icon(
+                                  Icons.lock_outline,
+                                  size: 16,
+                                  color: Colors.white24,
+                                ),
                             ],
                           ),
                         ),
@@ -753,14 +766,20 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
           },
           child: const Text(
             'START RESTORE',
-            style: TextStyle(color: AppTheme.magentaNeon, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: AppTheme.magentaNeon,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
     );
   }
 
-  void _runBatchRestore(List<BackupRecord> recordsToRestore, Map<String, bool> dataSettings) {
+  void _runBatchRestore(
+    List<BackupRecord> recordsToRestore,
+    Map<String, bool> dataSettings,
+  ) {
     final sessionId =
         'app_batch_restore_${DateTime.now().millisecondsSinceEpoch}';
     final progressController = StreamController<ProgressUpdate>();
@@ -806,7 +825,9 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
             includeData: includeData,
           );
 
-          await container.read(activityProvider.notifier).log(
+          await container
+              .read(activityProvider.notifier)
+              .log(
                 'Data Recovery',
                 'Restored App ${record.label ?? record.id} (Data: $includeData)',
                 sessionId: sessionId,
@@ -827,10 +848,7 @@ class _RestoreSelectionPageState extends State<RestoreSelectionPage> {
           '${recordsToRestore.length} apps restored successfully.',
         );
       } catch (e) {
-        logNotifier.add(
-          'BATCH RESTORE ERROR: ${e.toString()}',
-          level: 'ERROR',
-        );
+        logNotifier.add('BATCH RESTORE ERROR: ${e.toString()}', level: 'ERROR');
         progressController.add(
           ProgressUpdate(
             currentItem: 'RESTORE FAILED',

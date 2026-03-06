@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:setupsync/services/root_service.dart';
+import '../services/root_service.dart';
 import '../widgets/glass_widgets.dart';
 import '../widgets/resource_bar.dart';
 import '../core/theme.dart';
 import '../services/native_bridge.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class DeviceInfoCard extends StatefulWidget {
+class DeviceInfoCard extends ConsumerStatefulWidget {
   const DeviceInfoCard({super.key});
 
   @override
-  State<DeviceInfoCard> createState() => _DeviceInfoCardState();
+  ConsumerState<DeviceInfoCard> createState() => _DeviceInfoCardState();
 }
 
-class _DeviceInfoCardState extends State<DeviceInfoCard> {
+class _DeviceInfoCardState extends ConsumerState<DeviceInfoCard> {
   Map<String, dynamic> _info = {};
   bool _loading = true;
   bool _isRooted = false;
@@ -27,16 +28,10 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
   Future<void> _fetchInfo() async {
     try {
       final deviceInfo = DeviceInfoPlugin();
-      final androidInfo =
-          await deviceInfo.androidInfo.timeout(const Duration(seconds: 5));
+      final androidInfo = await deviceInfo.androidInfo;
 
-      final storageInfo =
-          await NativeBridge.getStorageInfo().timeout(const Duration(seconds: 5));
-      final ramInfo =
-          await NativeBridge.getRamInfo().timeout(const Duration(seconds: 5));
-
-      final rootStatus =
-          await RootService.isRooted().timeout(const Duration(seconds: 3));
+      final storageInfo = await NativeBridge.getStorageInfo();
+      final ramInfo = await NativeBridge.getRamInfo();
 
       if (mounted) {
         setState(() {
@@ -55,7 +50,6 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
             'totalStorage': storageInfo['totalStorage'],
             'availStorage': storageInfo['availStorage'],
           };
-          _isRooted = rootStatus;
           _loading = false;
         });
       }
@@ -95,6 +89,7 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
 
   @override
   Widget build(BuildContext context) {
+    _isRooted = ref.watch(rootStatusProvider);
     if (_loading) {
       return const SizedBox(
         height: 200,
