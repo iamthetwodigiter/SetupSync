@@ -320,8 +320,22 @@ class MainActivity : FlutterActivity() {
                     if (includeData && isRooted()) {
                         val dataDir = appInfo.dataDir
                         val dataDest = File(backupRootDir, "$packageName.tar")
-                        val success = runRootCommand("tar -cf \"${dataDest.absolutePath}\" -C \"${dataDir}\" .")
-                        appResult.put("dataStatus", if (success) "SUCCESS" else "FAILED")
+                        // Ensure old file is gone
+                        if (dataDest.exists()) dataDest.delete()
+                        
+                        // Use a more robust tar command
+                        val tarCommand = "tar -cf \"${dataDest.absolutePath}\" -C \"${dataDir}\" . || exit 1"
+                        val success = runRootCommand(tarCommand)
+                        
+                        // If it failed or result is 0B, try alternative with sh -c
+                        if (!success || dataDest.length() == 0L) {
+                            if (dataDest.exists()) dataDest.delete()
+                            val altCommand = "sh -c 'tar -cf \"${dataDest.absolutePath}\" -C \"${dataDir}\" .'"
+                            val altSuccess = runRootCommand(altCommand)
+                            appResult.put("dataStatus", if (altSuccess && dataDest.length() > 0) "SUCCESS" else "FAILED")
+                        } else {
+                            appResult.put("dataStatus", "SUCCESS")
+                        }
                     } else {
                         appResult.put("dataStatus", "NOT_REQUESTED")
                     }
@@ -627,11 +641,18 @@ class MainActivity : FlutterActivity() {
         return try {
             val process = Runtime.getRuntime().exec("su")
             val os = DataOutputStream(process.outputStream)
+            
+            // Execute command and exit
             os.writeBytes("$command\n")
+            os.flush()
             os.writeBytes("exit\n")
             os.flush()
-            process.waitFor() == 0
+            
+            val exitCode = process.waitFor()
+            os.close()
+            exitCode == 0
         } catch (e: Exception) {
+            android.util.Log.e("SetupSync", "Root Command Error: ${e.message}")
             false
         }
     }

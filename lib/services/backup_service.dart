@@ -106,8 +106,15 @@ class BackupService {
       final record = BackupRecord.fromMap(box.get(key));
       if (record.id == id) {
         try {
-          final file = File(record.filePath);
-          if (await file.exists()) await file.delete();
+          final apkFile = File(record.filePath);
+          if (await apkFile.exists()) await apkFile.delete();
+
+          // Also delete associated .tar data file for Apps category
+          if (record.category == 'Apps') {
+            final tarPath = record.filePath.replaceAll('.apk', '.tar');
+            final tarFile = File(tarPath);
+            if (await tarFile.exists()) await tarFile.delete();
+          }
         } catch (_) {}
         await box.delete(key);
         break;
@@ -122,8 +129,15 @@ class BackupService {
       final record = BackupRecord.fromMap(box.get(key));
       if (record.category == category) {
         try {
-          final file = File(record.filePath);
-          if (await file.exists()) await file.delete();
+          final apkFile = File(record.filePath);
+          if (await apkFile.exists()) await apkFile.delete();
+
+          // Also delete associated .tar data file for Apps category
+          if (record.category == 'Apps') {
+            final tarPath = record.filePath.replaceAll('.apk', '.tar');
+            final tarFile = File(tarPath);
+            if (await tarFile.exists()) await tarFile.delete();
+          }
         } catch (_) {}
         await box.delete(key);
       }
